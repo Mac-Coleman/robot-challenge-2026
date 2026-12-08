@@ -167,6 +167,8 @@ void Receiver::receive()
     _buttonStickLeft  = (gamepad.button_field & left_stick_mask) != 0;
     _buttonStickRight = (gamepad.button_field & right_stick_mask) != 0;
 
+    _dpad_direction = gamepad.dpad;
+
     _lastReceive = millis();
 
     unsigned int written = encode_base64(reinterpret_cast<unsigned char *>(&gamepad.control_number), sizeof(uint32_t), writebuffer);
@@ -276,6 +278,62 @@ bool Receiver::buttonLeftStick()
 bool Receiver::buttonRightStick()
 {
   return _buttonStickRight;
+}
+
+bool Receiver::dPadEast()
+{
+  return _dpad_direction == D_EAST;
+}
+
+bool Receiver::dPadNorthEast()
+{
+  return _dpad_direction == D_NORTHEAST;
+}
+
+bool Receiver::dPadNorth()
+{
+  return _dpad_direction == D_NORTH;
+}
+
+bool Receiver::dPadNorthWest()
+{
+  return _dpad_direction == D_NORTHWEST;
+}
+
+bool Receiver::dPadWest()
+{
+  return _dpad_direction == D_WEST;
+}
+
+bool Receiver::dPadSouthWest()
+{
+  return _dpad_direction == D_SOUTHWEST;
+}
+
+bool Receiver::dPadSouth()
+{
+  return _dpad_direction == D_SOUTH;
+}
+
+bool Receiver::dPadSouthEast()
+{
+  return _dpad_direction == D_SOUTHEAST;
+}
+
+bool Receiver::dPadEastQuad() {
+  return dPadEast() or dPadSouthEast() or dPadNorthEast();
+}
+
+bool Receiver::dPadNorthQuad() {
+  return dPadNorth() or dPadNorthWest() or dPadNorthEast();
+}
+
+bool Receiver::dPadWestQuad() {
+  return dPadWest() or dPadNorthWest() or dPadSouthWest();
+}
+
+bool Receiver::dPadSouthQuad() {
+  return dPadSouth() or dPadSouthEast() or dPadSouthWest();
 }
 
 bool validateGamepadMessage(GamepadMessage *message)

@@ -28,6 +28,18 @@ class Receiver
     bool bumperRight();
     bool buttonLeftStick();
     bool buttonRightStick();
+    bool dPadEast();
+    bool dPadNorthEast();
+    bool dPadNorth();
+    bool dPadNorthWest();
+    bool dPadWest();
+    bool dPadSouthWest();
+    bool dPadSouth();
+    bool dPadSouthEast();
+    bool dPadEastQuad();
+    bool dPadNorthQuad();
+    bool dPadWestQuad();
+    bool dPadSouthQuad();
     const char* getName();
     const char* getPassword();
     IPAddress getIpAddress();
@@ -55,6 +67,7 @@ class Receiver
     bool _bumperRight;
     bool _buttonStickLeft;
     bool _buttonStickRight;
+    uint8_t _dpad_direction;
     bool _alive;
     unsigned long _lastReceive;
 };
