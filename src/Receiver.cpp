@@ -169,6 +169,7 @@ void Receiver::receive()
 
     _dpad_direction = gamepad.dpad;
 
+    _alive = true;
     _lastReceive = millis();
 
     unsigned int written = encode_base64(reinterpret_cast<unsigned char *>(&gamepad.control_number), sizeof(uint32_t), writebuffer);
@@ -202,7 +203,7 @@ void Receiver::receive()
 
 bool Receiver::isAlive()
 {
-  return millis() - _lastReceive < 100; //If the robot doesn't receive a packet for 100 ms, it considers the connection dead.
+  return _alive && millis() - _lastReceive < 100; //If the robot doesn't receive a packet for 100 ms, it considers the connection dead.
 }
 
 float Receiver::leftStickX()
