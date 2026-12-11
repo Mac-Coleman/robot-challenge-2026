@@ -59,6 +59,8 @@ bool Drv8833Motor::coast()
     digitalWrite(m_motor_pin_1, LOW);
     digitalWrite(m_motor_pin_2, LOW);
 
+    m_power = 0;
+
     return ret;
 }
 
@@ -68,6 +70,8 @@ bool Drv8833Motor::brake()
 
     digitalWrite(m_motor_pin_1, HIGH);
     digitalWrite(m_motor_pin_2, HIGH);
+
+    m_power = 0;
 
     return ret;
 }
@@ -85,6 +89,10 @@ bool Drv8833Motor::setPower(int power)
     uint32_t duty = ((float) abs(power) / 100.0f) * (1 << DRV8833_MOTOR_RESOLUTION);
     bool forward = !m_reversed ? power > 0 : power < 0;
 
+    if (m_decay_mode == DRV8833_SLOW_DECAY)
+    {
+        duty = (1 << DRV8833_MOTOR_RESOLUTION) - duty;
+    }
     log_d("Motor duty cycle: %d forward %d", duty, forward);
 
     if (power == 0 && m_decay_mode == DRV8833_FAST_DECAY)
@@ -143,7 +151,7 @@ bool Drv8833Motor::setPower(int power)
 
 bool Drv8833Motor::setDecayMode(uint8_t decay_mode)
 {
-    if (decay_mode != DRV8833_FAST_DECAY or decay_mode != DRV8833_SLOW_DECAY)
+    if (decay_mode != DRV8833_FAST_DECAY and decay_mode != DRV8833_SLOW_DECAY)
     {
         log_e("Attempt to set decay mode to invalid value: %d", decay_mode);
         return false;
