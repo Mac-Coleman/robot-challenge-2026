@@ -49,6 +49,9 @@ bool Drv8833Motor::checkAndDetachLedc()
         }
     }
 
+    pinMode(m_motor_pin_1, OUTPUT);
+    pinMode(m_motor_pin_2, OUTPUT);
+
     return ret1 && ret2;
 }
 
