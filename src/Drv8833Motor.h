@@ -29,9 +29,11 @@ class Drv8833Motor
     uint8_t m_decay_mode;
     int m_power;
     bool m_reversed;
-    bool m_ledc_attached_pin_1;
-    bool m_ledc_attached_pin_2;
+    bool m_ledc_attached_pin_1 = false;
+    bool m_ledc_attached_pin_2 = false;
     bool checkAndDetachLedc();
+    bool detachIfNecessary(uint8_t sig_pin, uint8_t dig_pin);
+    bool attachIfNecessary(uint8_t sig_pin);
 };
 
 #endif

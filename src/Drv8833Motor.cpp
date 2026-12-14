@@ -10,9 +10,6 @@ Drv8833Motor::Drv8833Motor(uint8_t motor_pin_1, uint8_t motor_pin_2, uint8_t pwm
 
     pinMode(m_motor_pin_1, OUTPUT);
     pinMode(m_motor_pin_2, OUTPUT);
-
-    m_ledc_attached_pin_1 = false;
-    m_ledc_attached_pin_2 = false;
 }
 
 Drv8833Motor::~Drv8833Motor()
@@ -79,6 +76,65 @@ bool Drv8833Motor::brake()
     return ret;
 }
 
+bool Drv8833Motor::detachIfNecessary(uint8_t sig_pin, uint8_t dig_pin)
+{
+
+    bool ret = true;
+    if ((dig_pin == m_motor_pin_1) and m_ledc_attached_pin_1)
+    {
+        ret = ledcDetach(m_motor_pin_1);
+        if (!ret)
+        {
+            log_e("Failed to detach pin %d", m_motor_pin_1);
+            return ret;
+        }
+        m_ledc_attached_pin_1 = false;
+        pinMode(m_motor_pin_1, OUTPUT);
+    }
+
+    if ((dig_pin == m_motor_pin_2) and m_ledc_attached_pin_2)
+    {
+        ret = ledcDetach(m_motor_pin_2);
+        if (!ret)
+        {
+            log_e("Failed to detach pin %d", m_motor_pin_2);
+            return ret;
+        }
+        m_ledc_attached_pin_2 = false;
+        pinMode(m_motor_pin_2, OUTPUT);
+    }
+
+    return ret;
+}
+
+bool Drv8833Motor::attachIfNecessary(uint8_t sig_pin)
+{
+    bool ret = true;
+    if ((sig_pin == m_motor_pin_1) and not m_ledc_attached_pin_1)
+    {
+        ret = ledcAttachChannel(sig_pin, DRV8833_MOTOR_FREQUENCY, DRV8833_MOTOR_RESOLUTION, m_pwm_channel);
+        if (!ret)
+        {
+            log_e("Failed to attach LEDC to pin %d", sig_pin);
+            return ret;
+        }
+        m_ledc_attached_pin_1 = true;
+    }
+
+    if ((sig_pin == m_motor_pin_2) and not m_ledc_attached_pin_2)
+    {
+        ret = ledcAttachChannel(sig_pin, DRV8833_MOTOR_FREQUENCY, DRV8833_MOTOR_RESOLUTION, m_pwm_channel);
+        if (!ret)
+        {
+            log_e("Failed to attach LEDC to pin %d", sig_pin);
+            return ret;
+        }
+        m_ledc_attached_pin_2 = true;
+    }
+
+    return ret;
+}
+
 bool Drv8833Motor::setPower(int power)
 {
     if (power > 100 or power < -100)
@@ -108,15 +164,8 @@ bool Drv8833Motor::setPower(int power)
         return brake();
     }
 
-    bool ret = checkAndDetachLedc();
-    if (!ret)
-    {
-        log_e("Failed to detach LEDc");
-        return ret;
-    }
-
-    pinMode(m_motor_pin_1, OUTPUT);
-    pinMode(m_motor_pin_2, OUTPUT);
+    // pinMode(m_motor_pin_1, OUTPUT);
+    // pinMode(m_motor_pin_2, OUTPUT);
 
     bool non_ledc_pin_level = m_decay_mode == DRV8833_FAST_DECAY ? LOW : HIGH;
     bool in_2_is_signal_pin = (m_decay_mode == DRV8833_FAST_DECAY) != (forward);
@@ -129,22 +178,30 @@ bool Drv8833Motor::setPower(int power)
         digital_pin = m_motor_pin_1;
     }
 
+    bool ret = detachIfNecessary(signal_pin, digital_pin);
+    if (!ret)
+    {
+        log_e("Failed to detach LEDc");
+        return ret;
+    }
+
     digitalWrite(digital_pin, non_ledc_pin_level);
-    ret = ledcAttachChannel(signal_pin, DRV8833_MOTOR_FREQUENCY, DRV8833_MOTOR_RESOLUTION, m_pwm_channel);
+    ret = attachIfNecessary(signal_pin);
     if (!ret)
     {
         log_e("Failed to attach PWM %d to pin %d", m_pwm_channel, signal_pin);
         return ret;
     }
+
+    m_ledc_attached_pin_1 = signal_pin == m_motor_pin_1;
+    m_ledc_attached_pin_2 = signal_pin == m_motor_pin_2;
+
     ret = ledcWrite(signal_pin, duty);
     if (!ret)
     {
         log_e("Failed to write LEDC PWM duty cycle %d on pin %d", duty, signal_pin);
         return ret;
     }
-
-    m_ledc_attached_pin_1 = signal_pin == m_motor_pin_1;
-    m_ledc_attached_pin_2 = signal_pin == m_motor_pin_2;
 
     m_power = power;
 
